@@ -5,10 +5,14 @@ async def setupSQL():
     cursor = conn.cursor()
 
     cursor.execute('''
-    CREATE TABLE IF NOT EXISTS pages (
-        page INTEGER NOT NULL
-    )
-    ''')
+                   CREATE TABLE IF NOT EXISTS pages
+                   (
+                       page
+                       INTEGER
+                       NOT
+                       NULL
+                   )
+                   ''')
     cursor.execute('''SELECT page FROM pages''')
     row = cursor.fetchone()
 

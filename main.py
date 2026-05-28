@@ -1,9 +1,9 @@
 import asyncio
-from xml.sax.handler import all_properties
-
+from playwright_stealth import Stealth
 from playwright.async_api import async_playwright
 from sqlDatabase import setupSQL, deletePages, setPages, getPages
 from googleSheetsDatabase import addRowIntoGoogleSheets
+
 
 async def scrape():
     await setupSQL()
@@ -13,9 +13,10 @@ async def scrape():
     else:
         url = f'https://rozetka.com.ua/ua/notebooks/c80004/obyom-ssd=1-tb-4280776;page={pages};price=99-25000;producer=acer,asus,dell,hp-hewlett-packard,lenovo;20863=48089/'
 
-    async with async_playwright() as p:
+    async with Stealth().use_async(async_playwright()) as p:
         browser = await p.chromium.launch(headless=False)
-        context = await browser.new_context(user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36')
+        context = await browser.new_context(
+            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36')
         page = await context.new_page()
         await page.goto(url)
 
@@ -45,12 +46,12 @@ async def scrape():
             nextPageBtn = await page.query_selector('a[data-testid="pagination_to_next_page"]')
 
             if nextPageBtn:
-                await nextPageBtn.click()
-                await page.wait_for_load_state('networkidle')
-                await page.wait_for_timeout(2000)
+                await addRowIntoGoogleSheets(productsData)
+                await setPages(pages+1)
                 pages = await getPages()
                 print(pages)
-                await setPages(pages + 1)
+                url = f'https://rozetka.com.ua/ua/notebooks/c80004/obyom-ssd=1-tb-4280776;page={pages};price=99-25000;producer=acer,asus,dell,hp-hewlett-packard,lenovo;20863=48089/'
+                await page.goto(url)
                 await addRowIntoGoogleSheets(productsData)
             else:
                 await deletePages()
@@ -58,5 +59,6 @@ async def scrape():
 
         await page.wait_for_timeout(5000)
         await browser.close()
+
 
 asyncio.run(scrape())
